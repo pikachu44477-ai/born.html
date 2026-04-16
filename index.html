@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SmartBill — Utility Billing System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0a0f1e;
+  --surface:#111827;
+  --surface2:#1a2235;
+  --border:#1e2d45;
+  --accent:#00c9a7;
+  --accent2:#3b82f6;
+  --amber:#f59e0b;
+  --red:#ef4444;
+  --text:#f0f4ff;
+  --muted:#6b7fa3;
+  --card:#141e30;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;font-size:14px}
+a{color:inherit;text-decoration:none}
+
+/* GRID BG */
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(0,201,167,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,201,167,.04) 1px,transparent 1px);
+  background-size:40px 40px;pointer-events:none;z-index:0
+}
+
+/* LAYOUT */
+.shell{display:flex;min-height:100vh;position:relative;z-index:1}
+
+/* SIDEBAR */
+.sidebar{width:220px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:0}
+.logo{padding:24px 20px 20px;border-bottom:1px solid var(--border)}
+.logo-icon{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.logo-icon svg{width:20px;height:20px}
+.logo-name{font-family:'DM Serif Display',serif;font-size:17px;color:var(--text);line-height:1.2}
+.logo-name span{color:var(--accent)}
+.logo-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.nav{flex:1;padding:16px 10px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--muted);transition:all .2s;margin-bottom:2px;border:1px solid transparent}
+.nav-item svg{width:16px;height:16px;flex-shrink:0}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:rgba(0,201,167,.12);color:var(--accent);border-color:rgba(0,201,167,.2)}
+.nav-group-label{font-size:10px;letter-spacing:.08em;color:var(--muted);padding:12px 12px 4px;text-transform:uppercase}
+.sidebar-footer{padding:16px;border-top:1px solid var(--border)}
+.user-chip{display:flex;align-items:center;gap:10px}
+.user-av{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#fff;flex-shrink:0}
+.user-name{font-size:13px;font-weight:500}
+.user-role{font-size:11px;color:var(--muted)}
+
+/* MAIN */
+.main{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 28px;height:56px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.page-title-bar{font-family:'DM Serif Display',serif;font-size:18px}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.badge-notif{background:var(--accent);color:#000;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px}
+.content{padding:28px;flex:1}
+
+/* PAGE MANAGEMENT */
+.page{display:none}
+.page.active{display:block}
+
+/* STAT CARDS */
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;position:relative;overflow:hidden}
+.stat-card::after{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.stat-card.blue::after{background:var(--accent2)}
+.stat-card.green::after{background:var(--accent)}
+.stat-card.amber::after{background:var(--amber)}
+.stat-card.red::after{background:var(--red)}
+.stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.stat-val{font-size:24px;font-weight:600;line-height:1}
+.stat-val.blue{color:var(--accent2)}
+.stat-val.green{color:var(--accent)}
+.stat-val.amber{color:var(--amber)}
+.stat-val.red{color:var(--red)}
+.stat-sub{font-size:11px;color:var(--muted);margin-top:6px}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.card-title{font-size:14px;font-weight:600;color:var(--text)}
+.card-sub{font-size:12px;color:var(--muted);margin-top:2px}
+
+/* FORM ELEMENTS */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-grid.three{grid-template-columns:1fr 1fr 1fr}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg.full{grid-column:1/-1}
+.fg label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.fg input,.fg select,.fg textarea{
+  background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+  color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;
+  padding:9px 12px;outline:none;transition:border-color .2s
+}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--accent)}
+.fg select option{background:var(--surface2)}
+.fg textarea{min-height:64px;resize:vertical}
+.fg input[readonly]{color:var(--accent);font-family:'JetBrains Mono',monospace;font-size:13px}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:none;font-family:'DM Sans',sans-serif;transition:all .2s}
+.btn-primary{background:var(--accent);color:#000}
+.btn-primary:hover{background:#00b397}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--muted);color:var(--text)}
+.btn-blue{background:var(--accent2);color:#fff}
+.btn-blue:hover{background:#2563eb}
+.btn-sm{padding:6px 12px;font-size:12px}
+
+/* SLAB TABLE */
+.slab-tbl{width:100%;border-collapse:collapse;font-size:12px}
+.slab-tbl th{color:var(--muted);font-weight:500;text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.slab-tbl td{padding:8px 10px;border-bottom:1px solid rgba(30,45,69,.6);color:var(--text)}
+.slab-tbl tr:last-child td{border:none}
+.slab-tbl tr.hit td{color:var(--accent);font-weight:500}
+.slab-tbl tr.hit{background:rgba(0,201,167,.06)}
+
+/* BILL OUTPUT */
+.bill-receipt{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-top:16px}
+.bill-receipt-head{padding:20px 24px;display:flex;justify-content:space-between;align-items:flex-start}
+.bill-receipt-head.elec{background:linear-gradient(135deg,#0a1628,#0d2040);border-bottom:2px solid var(--accent2)}
+.bill-receipt-head.water{background:linear-gradient(135deg,#0a1f1a,#0d2820);border-bottom:2px solid var(--accent)}
+.receipt-org{font-family:'DM Serif Display',serif;font-size:20px;margin-bottom:2px}
+.receipt-inv{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)}
+.receipt-body{padding:20px 24px}
+.receipt-meta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+.rm-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+.rm-val{font-size:13px;font-weight:500}
+.breakdown{margin-bottom:12px}
+.bk-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(30,45,69,.5);font-size:13px}
+.bk-row:last-child{border:none}
+.bk-row.total-row{padding-top:12px;margin-top:4px;border-top:1px solid var(--border);border-bottom:none}
+.bk-row.total-row .bk-label{font-weight:600;font-size:15px}
+.bk-row.total-row .bk-val{font-size:22px;font-weight:700;font-family:'DM Serif Display',serif}
+.bk-val.elec{color:var(--accent2)}
+.bk-val.water{color:var(--accent)}
+.due-info{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:8px;font-size:13px;margin-top:12px}
+.due-ok{background:rgba(0,201,167,.1);border:1px solid rgba(0,201,167,.2);color:var(--accent)}
+.due-warn{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2);color:var(--amber)}
+
+/* DATA TABLE */
+.data-table{width:100%;border-collapse:collapse;font-size:13px}
+.data-table th{color:var(--muted);font-weight:500;text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);font-size:11px;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.data-table td{padding:10px 12px;border-bottom:1px solid rgba(30,45,69,.5);color:var(--text)}
+.data-table tr:last-child td{border:none}
+.data-table tbody tr:hover td{background:rgba(255,255,255,.02)}
+.mono{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)}
+
+/* BADGES */
+.pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500}
+.pill-elec{background:rgba(59,130,246,.15);color:#93c5fd}
+.pill-water{background:rgba(0,201,167,.15);color:var(--accent)}
+.pill-paid{background:rgba(0,201,167,.1);color:var(--accent)}
+.pill-pending{background:rgba(245,158,11,.1);color:var(--amber)}
+.pill-overdue{background:rgba(239,68,68,.1);color:var(--red)}
+
+/* BAR CHART */
+.bar-chart{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.bc-row{display:flex;align-items:center;gap:10px}
+.bc-label{width:56px;font-size:12px;color:var(--muted);text-align:right;flex-shrink:0}
+.bc-track{flex:1;height:20px;background:var(--surface2);border-radius:4px;overflow:hidden}
+.bc-fill{height:100%;border-radius:4px;transition:width .6s ease}
+.bc-amt{width:52px;font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+
+/* CONSUMER GRID */
+.con-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.con-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;cursor:pointer;transition:border-color .2s}
+.con-card:hover{border-color:rgba(0,201,167,.3)}
+.con-av{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;margin-bottom:10px}
+.con-name{font-size:13px;font-weight:500;margin-bottom:3px}
+.con-id{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);margin-bottom:8px}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--surface);border:1px solid var(--accent);color:var(--accent);padding:12px 20px;border-radius:10px;font-size:13px;z-index:999;opacity:0;transform:translateY(8px);transition:all .3s;pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0)}
+
+/* TOGGLE */
+.toggle-wrap{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(30,45,69,.5)}
+.toggle-wrap:last-child{border:none}
+.toggle-info{font-size:13px}
+.toggle-desc{font-size:11px;color:var(--muted);margin-top:2px}
+.tog{width:38px;height:22px;border-radius:11px;background:var(--surface2);border:1px solid var(--border);position:relative;cursor:pointer;flex-shrink:0;transition:background .2s}
+.tog.on{background:var(--accent);border-color:var(--accent)}
+.tog::after{content:'';position:absolute;width:16px;height:16px;background:#fff;border-radius:50%;top:2px;left:2px;transition:left .2s}
+.tog.on::after{left:18px}
+
+/* TYPE TABS */
+.type-tabs{display:flex;gap:8px;margin-bottom:20px}
+.type-tab{flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--card);cursor:pointer;text-align:center;font-size:13px;font-weight:500;color:var(--muted);transition:all .2s}
+.type-tab.active-elec{border-color:var(--accent2);background:rgba(59,130,246,.1);color:#93c5fd}
+.type-tab.active-water{border-color:var(--accent);background:rgba(0,201,167,.1);color:var(--accent)}
+
+/* SEARCH */
+.search-row{display:flex;gap:10px;margin-bottom:16px}
+.search-row input{flex:1;background:var(--card);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;padding:9px 12px;outline:none;font-family:'DM Sans',sans-serif}
+.search-row input:focus{border-color:var(--accent)}
+.search-row select{background:var(--card);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;padding:9px 12px;outline:none;font-family:'DM Sans',sans-serif;min-width:130px}
+
+/* REPORT CARDS */
+.report-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.rep-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;cursor:pointer;transition:all .2s}
+.rep-card:hover{border-color:rgba(0,201,167,.3);transform:translateY(-1px)}
+.rep-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+.rep-icon svg{width:20px;height:20px}
+.rep-title{font-size:13px;font-weight:600;margin-bottom:4px}
+.rep-desc{font-size:11px;color:var(--muted);line-height:1.5}
+
+/* SETTINGS */
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.page.active{animation:fadeIn .3s ease}
+</style>
+</head>
+<body>
+
+<div class="shell">
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M13 2L4.09 12.11C3.69 12.59 4 13.36 4.6 13.36H11V22L19.91 11.89C20.31 11.41 20 10.64 19.4 10.64H13V2Z" fill="#fff"/></svg>
+    </div>
+    <div class="logo-name">Smart<span>Bill</span></div>
+    <div class="logo-sub">Utility Billing System</div>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-group-label">Main</div>
+    <div class="nav-item active" onclick="nav('home',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12L12 3l9 9M5 10v9a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1v-9"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" onclick="nav('billing',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 10h8M8 14h5"/></svg>
+      New Bill
+    </div>
+    <div class="nav-item" onclick="nav('consumers',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 014-4h4a4 4 0 014 4v2M16 11a3 3 0 010 6"/></svg>
+      Consumers
+    </div>
+    <div class="nav-group-label">Analytics</div>
+    <div class="nav-item" onclick="nav('reports',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg>
+      Reports
+    </div>
+    <div class="nav-group-label">System</div>
+    <div class="nav-item" onclick="nav('settings',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+      Settings
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="user-av">AD</div>
+      <div>
+        <div class="user-name">Admin</div>
+        <div class="user-role">TNEB Portal</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="page-title-bar" id="topbar-title">Dashboard</div>
+    <div class="topbar-right">
+      <span class="badge-notif">4 overdue</span>
+      <div style="font-size:12px;color:var(--muted)" id="topbar-date"></div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ====== HOME PAGE ====== -->
+    <div class="page active" id="page-home">
+      <div class="stat-row">
+        <div class="stat-card blue">
+          <div class="stat-label">Total consumers</div>
+          <div class="stat-val blue">247</div>
+          <div class="stat-sub">+8 this month</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">Revenue collected</div>
+          <div class="stat-val green">₹1,84,320</div>
+          <div class="stat-sub">April 2026</div>
+        </div>
+        <div class="stat-card amber">
+          <div class="stat-label">Pending bills</div>
+          <div class="stat-val amber">13</div>
+          <div class="stat-sub">₹14,280 outstanding</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-label">Overdue bills</div>
+          <div class="stat-val red">4</div>
+          <div class="stat-sub">Action required</div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-bottom:16px">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Monthly revenue</div><div class="card-sub">Last 6 months (₹)</div></div></div>
+          <div class="bar-chart" id="home-chart"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Collection status</div></div>
+          <div style="margin-top:4px">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px"><span style="color:var(--muted)">Paid</span><span style="color:var(--accent);font-weight:600">172 bills (91%)</span></div>
+            <div style="height:8px;border-radius:4px;background:var(--surface2);overflow:hidden;margin-bottom:14px"><div style="width:91%;height:100%;background:var(--accent);border-radius:4px"></div></div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px"><span style="color:var(--muted)">Pending</span><span style="color:var(--amber);font-weight:600">13 bills (7%)</span></div>
+            <div style="height:8px;border-radius:4px;background:var(--surface2);overflow:hidden;margin-bottom:14px"><div style="width:7%;height:100%;background:var(--amber);border-radius:4px"></div></div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px"><span style="color:var(--muted)">Overdue</span><span style="color:var(--red);font-weight:600">4 bills (2%)</span></div>
+            <div style="height:8px;border-radius:4px;background:var(--surface2);overflow:hidden;margin-bottom:20px"><div style="width:2%;height:100%;background:var(--red);border-radius:4px"></div></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              <div style="background:var(--surface2);border-radius:8px;padding:12px;text-align:center">
+                <div style="font-size:11px;color:var(--muted);margin-bottom:4px">Electricity</div>
+                <div style="font-size:18px;font-weight:600;color:var(--accent2)">114</div>
+              </div>
+              <div style="background:var(--surface2);border-radius:8px;padding:12px;text-align:center">
+                <div style="font-size:11px;color:var(--muted);margin-bottom:4px">Water</div>
+                <div style="font-size:18px;font-weight:600;color:var(--accent)">75</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title">Recent bills</div></div>
+          <button class="btn btn-ghost btn-sm" onclick="nav('billing',document.querySelector('.nav-item:nth-child(3)'))">+ New bill</button>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="data-table" id="home-bills-table">
+            <thead><tr><th>Invoice</th><th>Consumer</th><th>Type</th><th>Units</th><th>Amount</th><th>Due Date</th><th>Status</th></tr></thead>
+            <tbody id="home-bills-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== BILLING PAGE ====== -->
+    <div class="page" id="page-billing">
+      <div class="type-tabs">
+        <div class="type-tab active-elec" id="tab-elec" onclick="setType('electricity')">
+          <svg style="width:16px;height:16px;vertical-align:middle;margin-right:6px" viewBox="0 0 24 24" fill="none"><path d="M13 2L4.09 12.11C3.69 12.59 4 13.36 4.6 13.36H11V22L19.91 11.89C20.31 11.41 20 10.64 19.4 10.64H13V2Z" fill="currentColor"/></svg>
+          Electricity Bill
+        </div>
+        <div class="type-tab" id="tab-water" onclick="setType('water')">
+          <svg style="width:16px;height:16px;vertical-align:middle;margin-right:6px" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c-5.33 7.33-8 11.67-8 14a8 8 0 0016 0c0-2.33-2.67-6.67-8-14z"/></svg>
+          Water Bill
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Consumer details</div></div>
+            <div class="form-grid">
+              <div class="fg"><label>Consumer name</label><input id="b-name" value="Ramesh Kumar"/></div>
+              <div class="fg"><label>Consumer ID</label><input id="b-cid" value="TNEB-00123"/></div>
+              <div class="fg"><label>Mobile number</label><input id="b-mobile" value="9876543210"/></div>
+              <div class="fg"><label>Billing month</label><input type="month" id="b-month"/></div>
+              <div class="fg full"><label>Address</label><textarea id="b-addr">12, Gandhi Nagar, Chennai - 600020</textarea></div>
+              <div class="fg"><label>Connection type</label><select id="b-conn" onchange="calcBill()"><option>Domestic</option><option>Commercial</option></select></div>
+              <div class="fg"><label>Meter number</label><input id="b-meter" value="MTR-4521"/></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Meter readings</div></div>
+            <div class="form-grid three">
+              <div class="fg"><label>Previous reading</label><input type="number" id="b-prev" value="1240" oninput="calcBill()"/></div>
+              <div class="fg"><label>Current reading</label><input type="number" id="b-curr" value="1560" oninput="calcBill()"/></div>
+              <div class="fg"><label>Units consumed</label><input id="b-units" readonly/></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Slab breakdown</div><div style="font-size:11px;color:var(--accent)">Highlighted = active slab</div></div>
+            <table class="slab-tbl" id="slab-tbl"></table>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Bill summary</div></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+              <div style="background:var(--surface2);border-radius:8px;padding:12px">
+                <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px">Units</div>
+                <div style="font-size:20px;font-weight:600;color:var(--text)" id="sum-units">0</div>
+              </div>
+              <div style="background:var(--surface2);border-radius:8px;padding:12px">
+                <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px">Base charge</div>
+                <div style="font-size:20px;font-weight:600;color:var(--text)" id="sum-base">₹0</div>
+              </div>
+              <div style="background:var(--surface2);border-radius:8px;padding:12px">
+                <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px">Tax</div>
+                <div style="font-size:20px;font-weight:600;color:var(--amber)" id="sum-tax">₹0</div>
+              </div>
+              <div style="background:var(--surface2);border-radius:8px;padding:12px;border:1px solid rgba(0,201,167,.3)">
+                <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px">Total due</div>
+                <div style="font-size:20px;font-weight:700;color:var(--accent)" id="sum-total">₹0</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px">
+              <button class="btn btn-primary" style="flex:1" onclick="generateBill()">Generate Bill</button>
+              <button class="btn btn-ghost" onclick="clearForm()">Clear</button>
+            </div>
+          </div>
+
+          <div id="bill-out"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== CONSUMERS PAGE ====== -->
+    <div class="page" id="page-consumers">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <div style="font-size:13px;color:var(--muted)">247 registered consumers</div>
+        <button class="btn btn-primary btn-sm" onclick="toast('Add consumer — connect to Java backend')">+ Add Consumer</button>
+      </div>
+      <div class="search-row">
+        <input placeholder="Search by name, ID or meter..." id="con-search" oninput="buildConsumers()"/>
+        <select id="con-filter" onchange="buildConsumers()">
+          <option value="">All types</option>
+          <option value="Electricity">Electricity</option>
+          <option value="Water">Water</option>
+          <option value="Both">Both</option>
+        </select>
+      </div>
+      <div class="con-grid" id="con-grid"></div>
+    </div>
+
+    <!-- ====== REPORTS PAGE ====== -->
+    <div class="page" id="page-reports">
+      <div class="report-grid">
+        <div class="rep-card" onclick="toast('Generating Monthly Revenue Report...')">
+          <div class="rep-icon" style="background:rgba(59,130,246,.15)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="1.8"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg>
+          </div>
+          <div class="rep-title">Monthly revenue</div>
+          <div class="rep-desc">Collections, pending amounts, and growth vs previous months</div>
+        </div>
+        <div class="rep-card" onclick="toast('Generating Consumption Analysis...')">
+          <div class="rep-icon" style="background:rgba(0,201,167,.12)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>
+          </div>
+          <div class="rep-title">Consumption analysis</div>
+          <div class="rep-desc">Average electricity and water usage by area and category</div>
+        </div>
+        <div class="rep-card" onclick="toast('Generating Collection Efficiency Report...')">
+          <div class="rep-icon" style="background:rgba(245,158,11,.12)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+          </div>
+          <div class="rep-title">Collection efficiency</div>
+          <div class="rep-desc">On-time vs late payments, defaulters, and aging analysis</div>
+        </div>
+        <div class="rep-card" onclick="toast('Generating Slab-wise Revenue...')">
+          <div class="rep-icon" style="background:rgba(139,92,246,.12)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 10h8M8 14h5"/></svg>
+          </div>
+          <div class="rep-title">Slab-wise revenue</div>
+          <div class="rep-desc">Revenue by tariff slab for electricity and water billing</div>
+        </div>
+        <div class="rep-card" onclick="toast('Generating Consumer Growth Report...')">
+          <div class="rep-icon" style="background:rgba(239,68,68,.1)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="1.8"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 014-4h4a4 4 0 014 4v2"/></svg>
+          </div>
+          <div class="rep-title">Consumer growth</div>
+          <div class="rep-desc">New registrations, connection additions, and type split</div>
+        </div>
+        <div class="rep-card" onclick="toast('Generating Audit Trail...')">
+          <div class="rep-icon" style="background:rgba(107,127,163,.1)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          </div>
+          <div class="rep-title">Audit trail</div>
+          <div class="rep-desc">Complete log of bill generation, edits, and user activity</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">Revenue trend — last 6 months</div></div>
+        <div class="bar-chart" id="report-chart"></div>
+      </div>
+    </div>
+
+    <!-- ====== SETTINGS PAGE ====== -->
+    <div class="page" id="page-settings">
+      <div class="settings-grid">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Electricity tariff (₹/unit)</div></div>
+          <div class="form-grid">
+            <div class="fg"><label>Slab 1 (0–100 kWh)</label><input type="number" value="1.50" step="0.10"/></div>
+            <div class="fg"><label>Slab 2 (101–200 kWh)</label><input type="number" value="2.50" step="0.10"/></div>
+            <div class="fg"><label>Slab 3 (201–500 kWh)</label><input type="number" value="4.00" step="0.10"/></div>
+            <div class="fg"><label>Slab 4 (501+ kWh)</label><input type="number" value="6.00" step="0.10"/></div>
+            <div class="fg"><label>Fixed charge (₹)</label><input type="number" value="50"/></div>
+            <div class="fg"><label>GST (%)</label><input type="number" value="18"/></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Water tariff (₹/KL)</div></div>
+          <div class="form-grid">
+            <div class="fg"><label>Slab 1 (0–10 KL)</label><input type="number" value="8.00" step="0.50"/></div>
+            <div class="fg"><label>Slab 2 (11–25 KL)</label><input type="number" value="16.00" step="0.50"/></div>
+            <div class="fg"><label>Slab 3 (26–50 KL)</label><input type="number" value="24.00" step="0.50"/></div>
+            <div class="fg"><label>Slab 4 (51+ KL)</label><input type="number" value="40.00" step="0.50"/></div>
+            <div class="fg"><label>Fixed charge (₹)</label><input type="number" value="30"/></div>
+            <div class="fg"><label>Sewerage tax (%)</label><input type="number" value="10"/></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Billing preferences</div></div>
+          <div class="toggle-wrap"><div class="toggle-info"><div>Auto-generate invoice number</div><div class="toggle-desc">Creates unique INV-XXXXXXX for each bill</div></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
+          <div class="toggle-wrap"><div class="toggle-info"><div>SMS notification on bill</div><div class="toggle-desc">Send SMS to consumer on generation</div></div><div class="tog" onclick="this.classList.toggle('on')"></div></div>
+          <div class="toggle-wrap"><div class="toggle-info"><div>30-day due date</div><div class="toggle-desc">Set due date 30 days from generation</div></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
+          <div class="toggle-wrap"><div class="toggle-info"><div>Late payment surcharge 2%</div><div class="toggle-desc">Auto-apply surcharge after due date</div></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
+          <div class="toggle-wrap"><div class="toggle-info"><div>Email PDF to consumer</div><div class="toggle-desc">Send bill PDF on generation</div></div><div class="tog" onclick="this.classList.toggle('on')"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">System configuration</div></div>
+          <div class="form-grid">
+            <div class="fg"><label>Organization name</label><input value="TNEB Consumer Portal"/></div>
+            <div class="fg"><label>Division code</label><input value="CHN-04"/></div>
+            <div class="fg"><label>Admin email</label><input value="admin@tneb.gov.in"/></div>
+            <div class="fg"><label>Helpline number</label><input value="1912"/></div>
+          </div>
+          <div style="margin-top:14px"><button class="btn btn-primary" onclick="toast('Settings saved successfully!')">Save Settings</button></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end content -->
+</div><!-- end main -->
+</div><!-- end shell -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// -------- STATE --------
+let billType='electricity';
+let bills=[];
+const consumers=[
+  {name:'Ramesh Kumar',id:'TNEB-00123',meter:'MTR-4521',type:'Electricity',area:'Anna Nagar',color:'#3b82f6'},
+  {name:'Priya Sharma',id:'METRO-05678',meter:'WTR-2210',type:'Water',area:'T. Nagar',color:'#00c9a7'},
+  {name:'Karthik Raj',id:'TNEB-00456',meter:'MTR-6632',type:'Both',area:'Adyar',color:'#f59e0b'},
+  {name:'Meena Devi',id:'TNEB-00789',meter:'MTR-9910',type:'Electricity',area:'Velachery',color:'#8b5cf6'},
+  {name:'Suresh Babu',id:'METRO-01122',meter:'WTR-4450',type:'Water',area:'Porur',color:'#00c9a7'},
+  {name:'Anitha Rajan',id:'TNEB-01011',meter:'MTR-7723',type:'Both',area:'Kodambakkam',color:'#f59e0b'},
+  {name:'Vijay Kumar',id:'TNEB-01234',meter:'MTR-3341',type:'Electricity',area:'Perambur',color:'#ef4444'},
+  {name:'Lakshmi N',id:'METRO-07890',meter:'WTR-8821',type:'Water',area:'Mylapore',color:'#00c9a7'},
+  {name:'Bala Murugan',id:'TNEB-01500',meter:'MTR-5599',type:'Electricity',area:'Ambattur',color:'#3b82f6'},
+];
+const months=['Nov','Dec','Jan','Feb','Mar','Apr'];
+const revData=[138000,152000,147000,168000,175000,184320];
+const sampleBills=[
+  {inv:'INV-4821034',name:'Ramesh Kumar',type:'Electricity',units:'320 kWh',amt:'₹1,427',due:'12 May 2026',status:'Paid'},
+  {inv:'INV-4821033',name:'Priya Sharma',type:'Water',units:'32 KL',amt:'₹610',due:'11 May 2026',status:'Paid'},
+  {inv:'INV-4821032',name:'Karthik Raj',type:'Electricity',units:'512 kWh',amt:'₹2,183',due:'10 May 2026',status:'Pending'},
+  {inv:'INV-4821031',name:'Meena Devi',type:'Water',units:'18 KL',amt:'₹345',due:'2 Apr 2026',status:'Overdue'},
+  {inv:'INV-4821030',name:'Suresh Babu',type:'Electricity',units:'240 kWh',amt:'₹987',due:'14 May 2026',status:'Paid'},
+];
+
+const fmt=n=>'₹'+n.toFixed(2);
+const fmtShort=n=>n>=100000?'₹'+(n/100000).toFixed(1)+'L':n>=1000?'₹'+(n/1000).toFixed(0)+'k':'₹'+n;
+
+// -------- NAVIGATION --------
+function nav(page,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  if(el) el.classList.add('active');
+  const titles={home:'Dashboard',billing:'New Bill',consumers:'Consumer Registry',reports:'Reports',settings:'Settings'};
+  document.getElementById('topbar-title').textContent=titles[page]||page;
+  if(page==='home') buildHome();
+  if(page==='consumers') buildConsumers();
+  if(page==='reports') buildReportChart();
+}
+
+// -------- HOME --------
+function buildHome(){
+  const max=Math.max(...revData);
+  document.getElementById('home-chart').innerHTML=months.map((m,i)=>`
+    <div class="bc-row">
+      <span class="bc-label">${m}</span>
+      <div class="bc-track"><div class="bc-fill" style="width:${(revData[i]/max*100).toFixed(0)}%;background:${i===5?'var(--accent)':'var(--accent2)'}"></div></div>
+      <span class="bc-amt">${fmtShort(revData[i])}</span>
+    </div>`).join('');
+
+  const allBills=[...bills.slice(0,3).map(b=>({inv:b.inv,name:b.name,type:b.type==='electricity'?'Electricity':'Water',units:b.units+' '+b.unit,amt:fmt(b.total),due:b.due,status:'Pending'})),...sampleBills];
+  document.getElementById('home-bills-body').innerHTML=allBills.map(b=>`
+    <tr>
+      <td class="mono">${b.inv}</td>
+      <td>${b.name}</td>
+      <td><span class="pill ${b.type==='Electricity'?'pill-elec':'pill-water'}">${b.type}</span></td>
+      <td>${b.units}</td>
+      <td style="font-weight:600">${b.amt}</td>
+      <td style="color:var(--muted)">${b.due}</td>
+      <td><span class="pill ${b.status==='Paid'?'pill-paid':b.status==='Pending'?'pill-pending':'pill-overdue'}">${b.status}</span></td>
+    </tr>`).join('');
+}
+
+// -------- BILLING --------
+function setType(t){
+  billType=t;
+  document.getElementById('tab-elec').className='type-tab'+(t==='electricity'?' active-elec':'');
+  document.getElementById('tab-water').className='type-tab'+(t==='water'?' active-water':'');
+  calcBill();
+}
+
+function calcElec(u){let c=0,r=u;[[100,1.5],[100,2.5],[300,4],[Infinity,6]].forEach(([m,rate])=>{const used=Math.min(r,m);c+=used*rate;r=Math.max(0,r-m)});return c}
+function calcWater(u){let c=0,r=u;[[10,8],[15,16],[25,24],[Infinity,40]].forEach(([m,rate])=>{const used=Math.min(r,m);c+=used*rate;r=Math.max(0,r-m)});return c}
+
+function getSlabs(u,type){
+  const defs=type==='electricity'?[[100,1.5,'0–100 kWh'],[100,2.5,'101–200 kWh'],[300,4,'201–500 kWh'],[Infinity,6,'501+ kWh']]:[[10,8,'0–10 KL'],[15,16,'11–25 KL'],[25,24,'26–50 KL'],[Infinity,40,'51+ KL']];
+  let r=u;
+  return defs.map(([m,rate,lbl])=>{const used=Math.min(r,m);r=Math.max(0,r-m);return{lbl,used,rate,charge:used*rate}});
+}
+
+function calcBill(){
+  const prev=+document.getElementById('b-prev').value||0;
+  const curr=+document.getElementById('b-curr').value||0;
+  const units=Math.max(0,curr-prev);
+  const unit=billType==='electricity'?'kWh':'KL';
+  document.getElementById('b-units').value=units+' '+unit;
+  document.getElementById('sum-units').textContent=units;
+  const base=billType==='electricity'?calcElec(units):calcWater(units);
+  const fixed=billType==='electricity'?50:30;
+  const taxRate=billType==='electricity'?0.18:0.10;
+  const tax=(base+fixed)*taxRate;
+  const total=base+fixed+tax;
+  document.getElementById('sum-base').textContent=fmt(base+fixed);
+  document.getElementById('sum-tax').textContent=fmt(tax);
+  document.getElementById('sum-total').textContent=fmt(total);
+  const slabs=getSlabs(units,billType);
+  const color=billType==='electricity'?'var(--accent2)':'var(--accent)';
+  document.getElementById('slab-tbl').innerHTML=
+    `<thead><tr><th>Slab</th><th>Used</th><th>Rate (₹)</th><th>Charge (₹)</th></tr></thead><tbody>`+
+    slabs.map(s=>`<tr class="${s.used>0?'hit':''}"><td>${s.lbl}</td><td>${s.used}</td><td>${s.rate}</td><td>${s.used>0?fmt(s.charge):'—'}</td></tr>`).join('')+
+    `<tr><td style="color:var(--muted)">Fixed charge</td><td>—</td><td>—</td><td>${fmt(fixed)}</td></tr>`+
+    `<tr><td style="color:var(--muted)">${billType==='electricity'?'GST 18%':'Sewerage 10%'}</td><td>—</td><td>—</td><td>${fmt(tax)}</td></tr></tbody>`;
+}
+
+function generateBill(){
+  const name=document.getElementById('b-name').value||'Consumer';
+  const cid=document.getElementById('b-cid').value||'—';
+  const addr=document.getElementById('b-addr').value||'—';
+  const meter=document.getElementById('b-meter').value||'—';
+  const mobile=document.getElementById('b-mobile').value||'—';
+  const conn=document.getElementById('b-conn').value;
+  const prev=+document.getElementById('b-prev').value||0;
+  const curr=+document.getElementById('b-curr').value||0;
+  const units=Math.max(0,curr-prev);
+  const month=document.getElementById('b-month').value;
+  const monthLabel=month?new Date(month+'-01').toLocaleDateString('en-IN',{month:'long',year:'numeric'}):'April 2026';
+  const unit=billType==='electricity'?'kWh':'KL';
+  const base=billType==='electricity'?calcElec(units):calcWater(units);
+  const fixed=billType==='electricity'?50:30;
+  const taxRate=billType==='electricity'?0.18:0.10;
+  const tax=(base+fixed)*taxRate;
+  const total=base+fixed+tax;
+  const inv='INV-'+Date.now().toString().slice(-7);
+  const dueD=new Date();dueD.setDate(dueD.getDate()+30);
+  const due=dueD.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+  const accentColor=billType==='electricity'?'var(--accent2)':'var(--accent)';
+  const slabs=getSlabs(units,billType).filter(s=>s.used>0);
+
+  bills.unshift({inv,name,type:billType,units,unit,total,due});
+
+  document.getElementById('bill-out').innerHTML=`
+  <div class="bill-receipt">
+    <div class="bill-receipt-head ${billType}">
+      <div>
+        <div class="receipt-org">SmartBill — ${billType==='electricity'?'Electricity':'Water'}</div>
+        <div class="receipt-inv">${inv} &nbsp;|&nbsp; ${meter} &nbsp;|&nbsp; ${monthLabel}</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="window.print()">
+        <svg style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>
+        Print
+      </button>
+    </div>
+    <div class="receipt-body">
+      <div class="receipt-meta">
+        <div><div class="rm-label">Consumer</div><div class="rm-val">${name}</div></div>
+        <div><div class="rm-label">Consumer ID</div><div class="rm-val">${cid}</div></div>
+        <div><div class="rm-label">Mobile</div><div class="rm-val">${mobile}</div></div>
+        <div><div class="rm-label">Connection</div><div class="rm-val">${conn}</div></div>
+        <div><div class="rm-label">Prev reading</div><div class="rm-val">${prev} ${unit}</div></div>
+        <div><div class="rm-label">Curr reading</div><div class="rm-val">${curr} ${unit}</div></div>
+        <div style="grid-column:1/-1"><div class="rm-label">Address</div><div class="rm-val">${addr}</div></div>
+      </div>
+      <div class="breakdown">
+        ${slabs.map(s=>`<div class="bk-row"><span style="color:var(--muted)">${s.lbl} — ${s.used}${unit} × ₹${s.rate}/unit</span><span style="color:${accentColor};font-weight:500">${fmt(s.charge)}</span></div>`).join('')}
+        <div class="bk-row"><span style="color:var(--muted)">Fixed / meter charge</span><span>${fmt(fixed)}</span></div>
+        <div class="bk-row"><span style="color:var(--muted)">${billType==='electricity'?'GST (18%)':'Sewerage tax (10%)'}</span><span>${fmt(tax)}</span></div>
+        <div class="bk-row total-row">
+          <span class="bk-label">Total amount due</span>
+          <span class="bk-val ${billType}">${fmt(total)}</span>
+        </div>
+      </div>
+      <div class="due-info due-ok">
+        <span>Due date</span>
+        <span style="font-weight:600;font-family:'JetBrains Mono',monospace">${due}</span>
+      </div>
+    </div>
+  </div>`;
+  toast('Bill generated: '+inv);
+}
+
+function clearForm(){
+  document.getElementById('b-prev').value='';
+  document.getElementById('b-curr').value='';
+  document.getElementById('bill-out').innerHTML='';
+  document.getElementById('slab-tbl').innerHTML='';
+  ['sum-units','sum-base','sum-tax','sum-total'].forEach(id=>document.getElementById(id).textContent=id==='sum-units'?'0':'₹0');
+}
+
+// -------- CONSUMERS --------
+function buildConsumers(){
+  const search=document.getElementById('con-search').value.toLowerCase();
+  const filter=document.getElementById('con-filter').value;
+  const filtered=consumers.filter(c=>
+    (!search||c.name.toLowerCase().includes(search)||c.id.toLowerCase().includes(search)||c.meter.toLowerCase().includes(search))&&
+    (!filter||c.type===filter)
+  );
+  document.getElementById('con-grid').innerHTML=filtered.map(c=>`
+    <div class="con-card" onclick="toast('Viewing ${c.name}')">
+      <div class="con-av" style="background:${c.color}22;color:${c.color}">${c.name.split(' ').map(x=>x[0]).join('').slice(0,2)}</div>
+      <div class="con-name">${c.name}</div>
+      <div class="con-id">${c.id} · ${c.meter}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <span class="pill ${c.type==='Electricity'?'pill-elec':c.type==='Water'?'pill-water':'pill-pending'}">${c.type}</span>
+        <span class="pill" style="background:var(--surface2);color:var(--muted)">${c.area}</span>
+      </div>
+    </div>`).join('');
+}
+
+// -------- REPORTS --------
+function buildReportChart(){
+  const max=Math.max(...revData);
+  document.getElementById('report-chart').innerHTML=months.map((m,i)=>`
+    <div class="bc-row">
+      <span class="bc-label">${m}</span>
+      <div class="bc-track"><div class="bc-fill" style="width:${(revData[i]/max*100).toFixed(0)}%;background:${i===5?'var(--accent)':'rgba(0,201,167,.4)'}"></div></div>
+      <span class="bc-amt">${fmtShort(revData[i])}</span>
+    </div>`).join('');
+}
+
+// -------- TOAST --------
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.classList.add('show');
+  clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2800);
+}
+
+// -------- INIT --------
+const now=new Date();
+document.getElementById('b-month').value=now.toISOString().slice(0,7);
+document.getElementById('topbar-date').textContent=now.toLocaleDateString('en-IN',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});
+buildHome();
+buildConsumers();
+calcBill();
+</script>
+</body>
+</html>
